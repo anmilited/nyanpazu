@@ -35,7 +35,8 @@ export async function openRoom({name,joinCode,onRoom,onError,onProgress=()=>{}})
  function attack(n){if(closed||activeRound===null||!O.validEvent({n}))return;const id=crypto.randomUUID?crypto.randomUUID():code()+Date.now()+Math.random().toString(36).slice(2);set(r('rounds/'+activeRound+'/attacks/'+seat+'/'+id),{n,at:serverTimestamp()}).catch(error)}
  function effect(type,i,power){if(closed||activeRound===null)return;/* visual effect travels in the next snapshot */ }
  async function ready(v=true){await update(r('members/'+seat),{ready:v})}
+ async function setSpectateConsent(round,allow){if(closed||!Number.isSafeInteger(round)||round<1)throw Error('無効な公開設定');await update(r('members/'+seat),{spectateRound:round,spectateConsent:allow===true})}
  async function start(board){if(!host||!O.validBoard(board))return false;const m=room?.members;if(!m?.host?.ready||!m?.guest?.ready||room?.presence?.host?.online!==true||room?.presence?.guest?.online!==true)throw Error('二人とも準備OKにしてください');const current=room.meta.round||0;const next={...room.meta,round:current+1,board,startAt:now()+3500};const t=await runTransaction(r('meta'),v=>v&&v.round===current?next:undefined,{applyLocally:false});return t.committed}
  async function leave(){if(closed)return;closed=true;connectionOff?.();unsubs.forEach(x=>x());roundUnsubs.forEach(x=>x());try{await presenceDisconnect?.cancel();await set(r('presence/'+seat),{online:false,at:serverTimestamp()});if((room?.meta?.round||0)===0)await set(r('members/'+seat),null)}catch{}}
- onProgress('ルームへの接続完了！');return {uid,key,seat,other,host,now,get room(){return room},get connected(){return connected},listenRound,publish,attack,effect,ready,start,leave};
+ onProgress('ルームへの接続完了！');return {uid,key,seat,other,host,now,get room(){return room},get connected(){return connected},listenRound,publish,attack,effect,ready,setSpectateConsent,start,leave};
 }

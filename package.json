@@ -1,1 +1,1 @@
-{"name":"nyanpazu","version":"2.1.0","private":true,"type":"module","scripts":{"test":"node tests/engine.test.mjs && node tests/battle.test.mjs && node tests/landing.test.mjs && node tests/shared-battle.test.mjs && node tests/online.test.mjs && node tests/portal.test.mjs"}}
+{"name":"nyanpazu","version":"2.2.0","private":true,"type":"module","scripts":{"test":"node tests/engine.test.mjs && node tests/battle.test.mjs && node tests/landing.test.mjs && node tests/shared-battle.test.mjs && node tests/online.test.mjs && node tests/portal.test.mjs && node tests/spectate.test.mjs"}}
