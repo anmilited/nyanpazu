@@ -1,4 +1,4 @@
-import { E } from './engine.js?v=2.0.0';
-import { battleRules } from './battle.js?v=2.0.0';
+import { E } from './engine.js?v=2.0.1';
+import { battleRules } from './battle.js?v=2.0.1';
 const R=battleRules(E);
 self.onmessage=({data})=>{const {id,state,level}=data;try{self.postMessage({id,cmd:R.cpu(state,level)})}catch(error){self.postMessage({id,error:String(error)})}};
