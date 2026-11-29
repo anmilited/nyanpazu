@@ -30,7 +30,7 @@ export function createPortalBridge({load,notify=()=>{},limit=p=>p}){
   let id=null;try{id=matchId||sdk?.newResultId()}catch{}
   active={mode,uid:p?.uid||null,nickname:p?.nickname||null,id:typeof id==='string'&&/^[A-Za-z0-9_-]{8,100}$/.test(id)?id:null,invalid:false,record:null,state:'idle',promise:null};return active;
  }
- function cancel(){active=null}
+ function cancel(){if(active&&!active.record)active.cancelled=true;active=null}
  function metric(run,{reason,score,outcome,peerReason}){
   if(!run)return null;
   if(run.mode==='endless'&&reason==='stuck')return {metric:'endless_score',value:score};
@@ -52,6 +52,6 @@ export function createPortalBridge({load,notify=()=>{},limit=p=>p}){
    }catch{run.state='error'}return run.state})();
   run.promise.finally(()=>{run.promise=null});return run.promise;
  }
- function finish(run,data){if(!run)return Promise.resolve('not_eligible');if(!run.record){const r=metric(run,data);if(!r||!Number.isSafeInteger(r.value)||r.value<0||r.value>1000000000)return Promise.resolve('not_eligible');run.record=Object.freeze(r)}return submit(run)}
+ function finish(run,data){if(!run||run.cancelled)return Promise.resolve('not_eligible');if(!run.record){const r=metric(run,data);if(!r||!Number.isSafeInteger(r.value)||r.value<0||r.value>1000000000)return Promise.resolve('not_eligible');run.record=Object.freeze(r)}return submit(run)}
  return {refresh,begin,cancel,finish,retry:submit,get active(){return active},get profile(){return profile},get phase(){return phase}}
 }
