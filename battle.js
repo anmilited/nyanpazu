@@ -1,6 +1,6 @@
 export function battleRules(E){
  const {P,B,G,N,W}=E;
- const difficulty={easy:{delay:1650,skill:.25},normal:{delay:1050,skill:.65},hard:{delay:550,skill:1}};
+ const difficulty={easy:{label:'びぎにゃー',delay:2400,skill:.12,animation:1.2},normal:{label:'ふつう',delay:1050,skill:.65,animation:1},hard:{label:'まおう',delay:80,skill:1,animation:.42}};
  const score=(a,ids,m=1)=>[...ids].reduce((n,i)=>n+(a[i]===B?0:a[i]===G?100:10),0)*m;
  function attack(a,ids,combo=1,power=0){
   const cats=[...ids].filter(i=>a[i]>=0&&a[i]!==B&&a[i]!==P).length;
@@ -23,9 +23,39 @@ export function battleRules(E){
    // A paw can be moved by dragging a neighboring ordinary cat, as in solo.
   }
   if(!choices.length)return s.shakes>0?{type:'shake'}:null;
-  if(s.shakes>0&&a.filter(t=>t===B).length>=19&&rng()<.12)return {type:'shake'};
+  if(level!=='hard'&&s.shakes>0&&a.filter(t=>t===B).length>=19&&rng()<.12)return {type:'shake'};
   choices.sort((a,b)=>b.value-a.value);
-  return rng()<cfg.skill?choices[0]:choices[Math.floor(rng()*Math.min(choices.length,12))];
+  if(level!=='hard')return rng()<cfg.skill?choices[0]:choices[Math.floor(rng()*(level==='easy'?choices.length:Math.min(choices.length,12)))];
+  // Maou: Monte Carlo evaluation of plausible random refills, not actual future tiles.
+  // Use a separate deterministic simulation RNG so prediction does not consume the real board RNG.
+  const candidates=choices.slice(0,8);
+  // Keep strong bomb combinations and golden swaps in consideration.
+  for(const type of ['blast','move']){const c=choices.find(x=>x.type===type&&(type==='blast'||a[x.i]===G));if(c&&!candidates.includes(c))candidates.push(c)}
+  let best=null,bestValue=-Infinity;
+  for(const c of candidates){
+   let total=0;
+   for(let trial=0;trial<5;trial++){
+    let seed=(0x9e3779b9+trial*7919)>>>0;
+    const sim=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+    let b=a.slice(),ids,power=0,combo=1,value=0;
+    if(c.type==='blast'){let z=E.blastArea(b,c.i);ids=z.s;power=Math.min(4,z.bombs.size)}
+    else{let m=E.move(b,c.i,c.j,sim);if(!m)continue;b=m.board;ids=E.matches(b)}
+    while(ids.size&&combo<=8){
+     const boxes=[...ids].filter(i=>b[i]===B).length;
+     value+=score(b,ids,power||combo)+attack(b,ids,combo,power)*30+boxes*32;
+     for(const i of ids)b[i]=-1;
+     E.refill(b,sim);ids=E.matches(b);power=0;combo++;
+    }
+    if(!E.hasMove(b)&&!b.includes(P))value-=150;
+    // Reward preserving bombs and building a future multi-paw explosion.
+    let future=0;
+    for(let i=0;i<N;i++)if(b[i]===P){let z=E.blastArea(b,i);future=Math.max(future,z.bombs.size>=2?z.s.size*3+z.bombs.size*35:12)}
+    total+=value+future-(c.type==='move'&&a[c.i]===G?20:0);
+   }
+   const value=total/5;
+   if(value>bestValue){best=c;bestValue=value}
+  }
+  return best||choices[0];
  }
  function winner(a,b,reason){return reason==='player-stuck'?'lose':reason==='cpu-stuck'?'win':a>b?'win':a<b?'lose':'draw'}
  return {difficulty,score,attack,cancel,pending,due,consume,land,advance,cpu,winner}
