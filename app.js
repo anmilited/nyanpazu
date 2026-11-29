@@ -1,6 +1,6 @@
-import { E } from './engine.js?v=1.1.3';
-import { A } from './assets/tiles.js?v=1.1.3';
-import { battleRules } from './battle.js?v=1.1.3';
+import { E } from './engine.js?v=1.1.4';
+import { A } from './assets/tiles.js?v=1.1.4';
+import { battleRules } from './battle.js?v=1.1.4';
 (function app(E,A){
 const R=battleRules(E);
 const {W,H,N,P,B,G}=E,{bg,paw,arts}=A,$=id=>document.getElementById(id),board=$('board'),stage=$('stage');
@@ -13,7 +13,7 @@ function cpuDecision(state,level){
  if(workerFailed||typeof Worker==='undefined')return Promise.resolve(R.cpu(state,level==='hard'?'normal':level));
  return new Promise(resolve=>{
   const fallback=()=>{workerFailed=true;stopCpuWorker();};
-  try{if(!cpuWorker){cpuWorker=new Worker(new URL('./cpu-worker.js?v=1.1.3',import.meta.url),{type:'module'});cpuWorker.onmessage=e=>{const p=cpuRequest;if(!p||e.data?.id!==p.id)return;if(e.data.error){fallback();return}cpuRequest=null;clearTimeout(p.timeout);p.resolve(e.data.cmd)};cpuWorker.onerror=fallback;cpuWorker.onmessageerror=fallback;}
+  try{if(!cpuWorker){cpuWorker=new Worker(new URL('./cpu-worker.js?v=1.1.4',import.meta.url),{type:'module'});cpuWorker.onmessage=e=>{const p=cpuRequest;if(!p||e.data?.id!==p.id)return;if(e.data.error){fallback();return}cpuRequest=null;clearTimeout(p.timeout);p.resolve(e.data.cmd)};cpuWorker.onerror=fallback;cpuWorker.onmessageerror=fallback;}
   const id=++requestId;cpuRequest={id,resolve,timeout:setTimeout(fallback,2500)};cpuWorker.postMessage({id,state,level});}
   catch{if(cpuRequest)fallback();else{workerFailed=true;stopCpuWorker();resolve(null)}}
  });
@@ -57,11 +57,20 @@ async function shake(){if(busy||ended||drag||s.shakes<=0||!active(version))retur
 function updateBattleHud(){if(!battle()||!cpu)return;$('cpuScore').textContent=cpu.score.toLocaleString();$('cpuName').textContent=R.difficulty[difficulty].label;$('ownPending').textContent='📦 '+R.pending(queues.player);$('rivalPending').textContent='📦 お邪魔 '+R.pending(queues.cpu);$('rivalDetail').textContent='SHAKE '+cpu.shakes+' / '+cpu.turn+'手'}
 function renderRival(d=[],a=cpu.board){const root=$('rivalBoard');if(root.children.length!==N){root.innerHTML='';for(let i=0;i<N;i++){const el=document.createElement('div');el.className='tile';root.append(el)}}const drops=new Set(d);for(let i=0;i<N;i++){const t=a[i],el=root.children[i];if(el.dataset.type!==String(t)){el.dataset.type=t;el.style.background=bg[t];el.innerHTML=arts[t]}if(el.getAnimations)for(const anim of el.getAnimations())if(anim.constructor?.name==='Animation')anim.cancel();el.className='tile'+(t===G?' gold':'')+(drops.has(i)?' drop':'')}updateBattleHud()}
 function rivalBanner(t){let e=$('rivalBanner');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show')}
-function flight(from,n){if(!n||!battle()||ended)return;let source=(from==='player'?stage:$('rivalStage')).getBoundingClientRect(),dest=(from==='player'?$('rivalStage'):stage).getBoundingClientRect(),fx=$('flightFx'),x=source.left+source.width*.5,y=source.top+source.height*.65,tx=dest.left+dest.width*.5,ty=dest.top+dest.height*.25,dx=tx-x,dy=ty-y,dir=dx>0?1:-1;
-const hand=document.createElement('div');hand.className='throw-hand';hand.innerHTML=paw;hand.style.left=x+'px';hand.style.top=y+'px';hand.style.setProperty('--dir',dir);fx.append(hand);
-if(hand.animate)hand.animate([{transform:`translate(-50%,12px) rotate(${dir*-30}deg)`,opacity:0},{transform:`translate(-50%,-25px) rotate(${dir*40}deg)`,opacity:1,offset:.45},{transform:`translate(-50%,12px) rotate(${dir*65}deg)`,opacity:0}],{duration:450});
-setTimeout(()=>hand.remove(),460);
-const box=document.createElement('div');box.className='throw-box';box.innerHTML=arts[B]+'<b>×'+n+'</b>';box.style.left=x+'px';box.style.top=y+'px';fx.append(box);if(box.animate)box.animate([{transform:'translate(-50%,-50%) scale(.55)',opacity:0},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.18},{transform:`translate(calc(-50% + ${dx*.55}px),calc(-50% + ${dy*.55-45}px)) rotate(${dir*100}deg)`,opacity:1,offset:.6},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) rotate(${dir*220}deg) scale(.65)`,opacity:1}],{duration:650,fill:'both',easing:'linear'});setTimeout(()=>box.remove(),680);
+function flight(from,n){
+ if(!n||!battle()||ended)return;
+ const fx=$('flightFx'),w=fx.clientWidth,h=fx.clientHeight;
+ if(!w||!h)return;
+ const dir=from==='player'?1:-1,x=w*(dir===1?.16:.84),tx=w*(dir===1?.84:.16),y=h*.64,dx=tx-x,arc=h*.24;
+ const hand=document.createElement('div');hand.className='throw-hand';hand.innerHTML=paw;hand.style.left=x+'px';hand.style.top=h+'px';fx.append(hand);
+ if(hand.animate)hand.animate([{transform:'translate(-50%,0) rotate('+(-dir*20)+'deg)',opacity:0},{transform:'translate(-50%,-'+(h*.85)+'px) rotate('+(dir*35)+'deg)',opacity:1,offset:.44},{transform:'translate(-50%,0) rotate('+(dir*50)+'deg)',opacity:0}],{duration:450});
+ setTimeout(()=>hand.remove(),460);
+ const box=document.createElement('div');box.className='throw-box';box.innerHTML=arts[B]+'<b>×'+n+'</b>';box.style.left=x+'px';box.style.top=y+'px';fx.append(box);
+ if(box.animate)box.animate([{transform:'translate(-50%,-50%) scale(.55)',opacity:0},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.18},{transform:`translate(calc(-50% + ${dx*.55}px),calc(-50% - ${arc}px)) rotate(${dir*55}deg)`,opacity:1,offset:.6},{transform:`translate(calc(-50% + ${dx}px),-50%) rotate(${dir*110}deg) scale(.65)`,opacity:1}],{duration:650,fill:'both',easing:'linear'});
+ setTimeout(()=>box.remove(),680);
+}
+function laneNotice(to,n){
+ const fx=$('flightFx'),el=document.createElement('span');el.className='lane-notice '+(to==='player'?'at-you':'at-cpu');el.textContent='📦 +'+n;fx.append(el);setTimeout(()=>el.remove(),700);
 }
 function sendAttack(from,n){if(!battle()||!cpu||!n||ended)return;n=R.cancel(queues[from],n);if(n){const to=from==='player'?'cpu':'player';queues[to].push({n,at:Date.now()+680});flight(from,n)}updateBattleHud()}
 function receivePlayer(){
@@ -76,14 +85,14 @@ function receivePlayer(){
  R.consume(queues.player,ids.length,now);
  // Update only affected tiles, synchronously; no busy flag, wait, cascade or board transform.
  for(const i of ids){const el=board.children[i];el.classList.remove('drop');el.style.background=bg[B];el.innerHTML=arts[B];el.setAttribute('aria-label','ダンボール');el.classList.remove('incoming-box');void el.offsetWidth;el.classList.add('incoming-box');}
- updateBattleHud();banner('📦 +'+ids.length+' 着弾！');tone(190,.09,'triangle');
+ updateBattleHud();laneNotice('player',ids.length);tone(190,.09,'triangle');
  finish();return true
 }
 const cpuMs=ms=>Math.max(25,Math.round(ms*R.difficulty[difficulty].animation));
 async function cpuClear(ids,combo,power,v){if(!active(v)||!cpu)return false;let a=cpu.board,n=R.score(a,ids,power||combo);cpu.score+=n;sendAttack('cpu',R.attack(a,ids,combo,power));for(let i of ids)$('rivalBoard').children[i]?.classList.add(power?'blast':'pop');if(combo>1)rivalBanner(combo+' COMBO!');updateBattleHud();await wait(cpuMs(power?190:145));if(!active(v)||!cpu)return false;for(let i of ids)a[i]=-1;renderRival(E.refill(a));await wait(cpuMs(155));return active(v)}
 async function cpuResolve(v,c=1){while(active(v)&&cpu){let ids=E.matches(cpu.board);if(!ids.size)return true;if(!await cpuClear(ids,c++,0,v))return false}return false}
 function cpuFinish(v){if(!active(v)||!cpu)return;cpuBusy=false;cpuAt=Date.now()+R.difficulty[difficulty].delay;updateBattleHud();if(!E.hasMove(cpu.board)&&!cpu.board.includes(P)&&cpu.shakes===0)endGame('cpu-stuck')}
-function cpuLand(v){if(!active(v)||!cpu||cpuBusy)return false;let now=Date.now(),n=Math.min(6,R.due(queues.cpu,now));if(!n||now<cpuLandingAt)return false;let ids=R.land(cpu.board,n);cpuLandingAt=now+(ids.length?R.landingGrace:350);if(!ids.length)return false;R.consume(queues.cpu,ids.length,now);renderRival(ids);rivalBanner('📦 +'+ids.length);if(!E.hasMove(cpu.board)&&!cpu.board.includes(P)&&cpu.shakes===0)endGame('cpu-stuck');return true}
+function cpuLand(v){if(!active(v)||!cpu||cpuBusy)return false;let now=Date.now(),n=Math.min(6,R.due(queues.cpu,now));if(!n||now<cpuLandingAt)return false;let ids=R.land(cpu.board,n);cpuLandingAt=now+(ids.length?R.landingGrace:350);if(!ids.length)return false;R.consume(queues.cpu,ids.length,now);renderRival(ids);laneNotice('cpu',ids.length);if(!E.hasMove(cpu.board)&&!cpu.board.includes(P)&&cpu.shakes===0)endGame('cpu-stuck');return true}
 function rivalPunch(i,power){let e=$('rivalBoard').children[i],h=$('rivalStage').clientHeight,x=e.offsetLeft+e.offsetWidth/2,y=e.offsetTop+e.offsetHeight/2,w=$('rivalStage').clientWidth*Math.min(.65,.34+.09*(power-1));for(let k=0;k<(power>=3?2:1);k++){let arm=$(k?'rivalArm2':'rivalArm');arm.style.width=w+'px';arm.style.left=(x-w/2+(power>=3?(k?.22:-.22)*w:0))+'px';if(arm.animate)arm.animate([{transform:'translateY(0)'},{transform:`translateY(${y-h-h*.19}px) rotate(5deg)`,offset:.4},{transform:`translateY(${y-h-h*.19}px)`,offset:.55},{transform:'translateY(0)'}],{duration:cpuMs(680),fill:'none'})}}
 async function cpuPlay(v){
  if(!active(v)||!cpu||cpuBusy)return;cpuBusy=true;
@@ -94,7 +103,7 @@ async function cpuPlay(v){
 }
 function battleTick(){if(!battle()||!cpu||ended)return;if(!busy&&!drag)receivePlayer();if(ended||!cpu||cpuBusy)return;let v=version;if(R.due(queues.cpu,Date.now()))cpuLand(v);if(ended||!cpu)return;if(Date.now()>=cpuAt)cpuPlay(v)}
 
-function start(m){cleanup();mode=m;s=E.create();difficulty=$('difficulty').value;document.querySelector('main').classList.toggle('battle-mode',battle());document.querySelector('main').classList.toggle('maou',battle()&&difficulty==='hard');$('rival').hidden=!battle();$('ownLabel').hidden=!battle();$('beststat').hidden=battle();if(battle()){cpu=E.create();cpu.board=s.board.slice();cpuAt=Date.now()+1000;renderRival();updateBattleHud()}best=readBest(m);startBest=best;busy=false;ended=false;stuck=false;lastSecond=-1;$('menu').hidden=true;$('game').hidden=false;$('result').hidden=true;$('clock').classList.remove('warn');$('clock').textContent=timed()?'3:00':'∞ エンドレス';$('timebar').hidden=!timed();$('timefill').style.width='100%';if(timed()){deadline=Date.now()+180000;timer=setInterval(tick,80)}render();finish();tone(800,.1);tick()}
+function start(m){cleanup();mode=m;s=E.create();difficulty=$('difficulty').value;document.querySelector('main').classList.toggle('battle-mode',battle());document.querySelector('main').classList.toggle('maou',battle()&&difficulty==='hard');$('rival').hidden=!battle();$('attackLane').hidden=!battle();$('ownLabel').hidden=!battle();$('beststat').hidden=battle();if(battle()){cpu=E.create();cpu.board=s.board.slice();cpuAt=Date.now()+1000;renderRival();updateBattleHud()}best=readBest(m);startBest=best;busy=false;ended=false;stuck=false;lastSecond=-1;$('menu').hidden=true;$('game').hidden=false;$('result').hidden=true;$('clock').classList.remove('warn');$('clock').textContent=timed()?'3:00':'∞ エンドレス';$('timebar').hidden=!timed();$('timefill').style.width='100%';if(timed()){deadline=Date.now()+180000;timer=setInterval(tick,80)}render();finish();tone(800,.1);tick()}
 function home(){ended=true;busy=false;cleanup();document.querySelector('main').classList.remove('battle-mode','maou');$('game').hidden=true;$('menu').hidden=false;$('bestEnd').textContent='BEST SCORE：'+readBest('endless').toLocaleString();$('bestTime').textContent='BEST SCORE：'+readBest('timed').toLocaleString()}
 function difficultyHint(){const level=$('difficulty').value;$('difficultyHint').textContent=({easy:'のんびり練習したいにゃ！',normal:'ほどよい強さのにゃんこ。',hard:'覚悟するにゃ。容赦なしの超高速連鎖！'})[level];$('difficultyHint').classList.toggle('danger',level==='hard')}$('difficulty').onchange=difficultyHint;difficultyHint();$('cpuStart').onclick=()=>start('cpu');$('endless').onclick=()=>start('endless');$('timed').onclick=()=>start('timed');$('shake').onclick=shake;$('restart').onclick=()=>start(mode);$('retry').onclick=()=>start(mode);$('home').onclick=home;$('home2').onclick=home;const soundLabel=()=>$('sound').textContent=sound?'♪ 音 ON':'♪ 音 OFF';$('sound').onclick=()=>{sound=!sound;try{localStorage.setItem('nyanpazu-muted',sound?'0':'1')}catch{}soundLabel();if(sound)tone(650)};soundLabel();document.addEventListener('visibilitychange',tick);window.addEventListener('resize',()=>{if(drag){drag=null;render();hud()}});home();
 })(E,A);
