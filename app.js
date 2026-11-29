@@ -27,7 +27,7 @@ const timed=()=>mode!=='endless';
 let conn=null,roomState=null,lobbyEpoch=0,onlineRound=0,roundStart=0,onlineStarted=false,localDone=null,remoteDone=null,remoteSeq=0,netTimer=null,snapshotTimer=null,fxSeq=0,remoteFx=0,lastFx=null,waitSince=0,roomOpening=false;
 let rankingRun=null,rankingStartPending=false,rankingStartEpoch=0;
 const portal=createPortalBridge({load:()=>import('https://anmilited.github.io/nyan-portal/portal-sdk.js'),limit:promise=>{let t;return Promise.race([promise,new Promise((_,reject)=>{t=setTimeout(()=>reject(Error('portal timeout')),8000)})]).finally(()=>clearTimeout(t))},notify:showPortalProfile});
-let soloSpectate=false,consentRound=0,consentWanted=false,consentEpoch=0,consentChain=Promise.resolve(),liveTimer=null,liveAttack=null,liveAttackSeq=0,liveState='off';
+let soloSpectate=false,consentRound=0,consentWanted=false,consentEpoch=0,consentChain=Promise.resolve(),consentError=false,liveTimer=null,liveAttack=null,liveAttackSeq=0,liveState='off';
 const livePublisher=createBroadcastController({load:()=>import('https://anmilited.github.io/nyan-portal/spectate-sdk.js'),notify:x=>{liveState=x;showSpectateControls()}});
 const onlineName=()=>roomState?.members?.[conn?.other]?.name||'RIVAL';
 const wait=t=>new Promise(resolve=>setTimeout(resolve,t)),key=m=>'nyanpazu-v1-best-'+m;
@@ -41,9 +41,11 @@ function showSpectateControls(){
  $('spectateLobby').checked=room&&consentRound===round&&consentWanted;
  $('spectateLobby').disabled=!room;
  const agreed=room&&S.consent(roomState,round);
+ $('spectateLobbyRetry').hidden=!room||!consentError;$('spectateGameRetry').hidden=!room||!consentError||ended;
  $('spectateLobbyStatus').textContent=room?(agreed?'双方の公開許可OK':mine?.spectateRound===round&&mine.spectateConsent===true?'相手の公開許可待ち':'非公開・両者の許可が必要'):'';
  const messages={off:'非公開',starting:'観戦広場に接続中…',live:'観戦公開中',error:'観戦接続に失敗・再試行中'};
  $('spectateGameStatus').textContent=room&&localOn&&!agreed?'相手の公開許可待ち':room&&localOn&&!conn.host?'ホストが公開を担当します':room&&localOn&&!p?'ホストのポータル登録が必要です':messages[liveState]||'非公開';
+ if(room&&consentError)$('spectateGameStatus').textContent=$('spectateLobbyStatus').textContent='公開設定の同期が未確認です。再送してください。';
 }
 function stopSpectating(){clearInterval(liveTimer);liveTimer=null;livePublisher.stop();liveAttack=null;liveAttackSeq=0}
 function readVisibleTiles(root){return Array.from(root.children,e=>Number(e.getAttribute('data-tile')??e.dataset.type))}
@@ -57,7 +59,7 @@ function makePublicFrame(){
 }
 function syncSpectating(){
  const run=rankingRun,p=portal.profile;
- const allowed=!!(!ended&&run?.uid&&!run.invalid&&p?.uid===run.uid&&(online()?conn?.host&&conn.connected&&onlineStarted&&consentRound===onlineRound&&consentWanted&&S.consent(roomState,onlineRound):soloSpectate));
+ const allowed=!!(!ended&&run?.uid&&!run.invalid&&p?.uid===run.uid&&(online()?conn?.host&&conn.connected&&onlineStarted&&consentRound===onlineRound&&consentWanted&&!consentError&&S.consent(roomState,onlineRound):soloSpectate));
  if(!allowed){livePublisher.sync(null);return}
  const state=makePublicFrame();if(!state)return;
  const names={endless:'エンドレス',timed:'タイムアタック',cpu:'CPU戦・'+R.difficulty[difficulty].label,online:'オンライン対戦'};
@@ -66,12 +68,13 @@ function syncSpectating(){
 function startSpectating(){showSpectateControls();if(ended)return;liveTimer=setInterval(syncSpectating,500);syncSpectating()}
 function setRoomConsent(allow){
  if(!conn)return;const c=conn,round=spectateTargetRound(),e=++consentEpoch;
- consentRound=round;consentWanted=allow;
+ consentRound=round;consentWanted=allow;consentError=false;
  if(!allow)livePublisher.stop();
  showSpectateControls();
- consentChain=consentChain.catch(()=>{}).then(()=>{if(c!==conn||e!==consentEpoch)return;return c.setSpectateConsent(round,allow)}).then(()=>{if(c===conn&&e===consentEpoch)syncSpectating()}).catch(err=>{if(c!==conn||e!==consentEpoch)return;consentWanted=false;livePublisher.stop();showSpectateControls();$('spectateGameStatus').textContent=$('spectateLobbyStatus').textContent='公開設定の送信に失敗。再操作してください。';});
+ consentChain=consentChain.catch(()=>{}).then(()=>{if(c!==conn||e!==consentEpoch)return;return c.setSpectateConsent(round,allow)}).then(()=>{if(c===conn&&e===consentEpoch)syncSpectating()}).catch(err=>{if(c!==conn||e!==consentEpoch)return;consentError=true;livePublisher.stop();showSpectateControls();});
 }
-function resetRoomConsent(){++consentEpoch;consentRound=0;consentWanted=false}
+function resetRoomConsent(){++consentEpoch;consentRound=0;consentWanted=false;consentError=false}
+$('spectateLobbyRetry').onclick=$('spectateGameRetry').onclick=()=>setRoomConsent(consentWanted);
 $('spectateMenu').onchange=()=>{soloSpectate=!!portal.profile&&$('spectateMenu').checked;showSpectateControls()};
 $('spectateLobby').onchange=()=>setRoomConsent($('spectateLobby').checked);
 $('spectateGame').onchange=()=>{if(conn){setRoomConsent($('spectateGame').checked);return}soloSpectate=!!portal.profile&&$('spectateGame').checked;if(!soloSpectate)livePublisher.stop();showSpectateControls();syncSpectating()};
