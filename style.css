@@ -11,3 +11,6 @@ main.battle-mode{max-width:690px}.battle-mode .battle-area{display:grid;grid-tem
 
 /* Keep the attack overlay and opponent rendering isolated from player input. */
 #flightFx,.throw-hand,.throw-box{pointer-events:none}.rival-stage{contain:layout paint}.maou .rival-board .pop{animation-duration:95ms}.maou .rival-board .drop{animation-duration:100ms}.maou .rival-board .blast{animation-duration:125ms}
+
+/* Attack FX are visual-only, including every descendant of the overlay. */
+#flightFx,#flightFx *, .fx,.fx *, .banner,.arm,.arm *{pointer-events:none!important}.incoming-box>svg{animation:boxArrival .28s ease-out;pointer-events:none}@keyframes boxArrival{0%{transform:scale(.65) rotate(-12deg);opacity:.65}60%{transform:scale(1.13) rotate(4deg)}100%{transform:none;opacity:1}}

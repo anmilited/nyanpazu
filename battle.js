@@ -13,7 +13,12 @@ export function battleRules(E){
  const pending=q=>q.reduce((n,x)=>n+x.n,0);
  function due(q,now){return q.reduce((n,x)=>n+(x.at<=now?x.n:0),0)}
  function consume(q,n,now){for(let i=0;i<q.length&&n>0;){if(q[i].at>now){i++;continue}let k=Math.min(n,q[i].n);q[i].n-=k;n-=k;if(!q[i].n)q.splice(i,1);else i++}}
- function land(a,n,rng=Math.random){let ids=[];for(let k=0;k<n;k++){let choices=a.map((t,i)=>t>=0&&t<6?i:-1).filter(i=>i>=0);if(!choices.length)break;let top=choices.filter(i=>i<3*W);if(top.length)choices=top;let i=choices[Math.floor(rng()*choices.length)];a[i]=B;ids.push(i)}return ids}
+ // A landed box must not trigger an involuntary match/animation on either board.
+ function boxWouldMatch(a,i){const x=i%W,y=Math.floor(i/W),h=N/W;
+  const count=(dx,dy)=>{let n=0,xx=x+dx,yy=y+dy;while(xx>=0&&xx<W&&yy>=0&&yy<h&&a[yy*W+xx]===B){n++;xx+=dx;yy+=dy}return n};
+  return count(-1,0)+count(1,0)>=2||count(0,-1)+count(0,1)>=2;
+ }
+ function land(a,n,rng=Math.random,protectedIndex=-1){let ids=[];for(let k=0;k<n;k++){let choices=a.map((t,i)=>t>=0&&t<6&&i!==protectedIndex&&!boxWouldMatch(a,i)?i:-1).filter(i=>i>=0);if(!choices.length)break;let top=choices.filter(i=>i<3*W);if(top.length)choices=top;let i=choices[Math.floor(rng()*choices.length)];a[i]=B;ids.push(i)}return ids}
  function advance(s,rng=Math.random){s.turn++;s.level=1+Math.floor(s.turn/15);let events=[];if(s.turn>=s.nextP&&E.spawn(s.board,P,rng)){s.nextP=s.turn+6;events.push(P)}if(s.turn>=s.nextG&&E.spawn(s.board,G,rng)){s.nextG=s.turn+20;events.push(G)}return events}
  function cpu(s,level='normal',rng=Math.random){
   const a=s.board,choices=[],cfg=difficulty[level]||difficulty.normal;
