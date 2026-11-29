@@ -29,11 +29,11 @@ export async function openRoom({name,joinCode,onRoom,onError}){
   roundUnsubs.push(onValue(r(prefix+'states/'+other),s=>{if(!closed&&activeRound===round&&s.exists())handlers.state(s.val())},error));
   roundUnsubs.push(onChildAdded(r(prefix+'attacks/'+other),s=>{if(closed||activeRound!==round)return;const n=O.seenAttack(seen,s.key,s.val());if(n)handlers.attack(n)},error));
  }
- function publish(state){if(closed||activeRound===null)return Promise.resolve();const round=activeRound,body={...state,seq:++seq,at:now()};lastState=body;const path=r('rounds/'+round+'/states/'+seat);writeChain=writeChain.catch(()=>{}).then(()=>closed||activeRound!==round?undefined:set(path,body));writeChain.catch(error);return writeChain}
+ function publish(state){if(closed||activeRound===null)return Promise.resolve();const round=activeRound,body={...state,seq:++seq,at:state.done?state.at:now()};lastState=body;const path=r('rounds/'+round+'/states/'+seat);writeChain=writeChain.catch(()=>{}).then(()=>closed||activeRound!==round?undefined:set(path,body));writeChain.catch(error);return writeChain}
  function attack(n){if(closed||activeRound===null||!O.validEvent({n}))return;const id=crypto.randomUUID?crypto.randomUUID():code()+Date.now()+Math.random().toString(36).slice(2);set(r('rounds/'+activeRound+'/attacks/'+seat+'/'+id),{n,at:serverTimestamp()}).catch(error)}
  function effect(type,i,power){if(closed||activeRound===null)return;/* visual effect travels in the next snapshot */ }
  async function ready(v=true){await update(r('members/'+seat),{ready:v})}
- async function start(board){if(!host||!O.validBoard(board))return false;const m=room?.members;if(!m?.host?.ready||!m?.guest?.ready)throw Error('二人とも準備OKにしてください');const current=room.meta.round||0;const next={...room.meta,round:current+1,board,startAt:now()+3500};const t=await runTransaction(r('meta'),v=>v&&v.round===current?next:undefined,{applyLocally:false});return t.committed}
+ async function start(board){if(!host||!O.validBoard(board))return false;const m=room?.members;if(!m?.host?.ready||!m?.guest?.ready||room?.presence?.host?.online!==true||room?.presence?.guest?.online!==true)throw Error('二人とも準備OKにしてください');const current=room.meta.round||0;const next={...room.meta,round:current+1,board,startAt:now()+3500};const t=await runTransaction(r('meta'),v=>v&&v.round===current?next:undefined,{applyLocally:false});return t.committed}
  async function leave(){if(closed)return;closed=true;connectionOff?.();unsubs.forEach(x=>x());roundUnsubs.forEach(x=>x());try{await presenceDisconnect?.cancel();await set(r('presence/'+seat),{online:false,at:serverTimestamp()});if((room?.meta?.round||0)===0)await set(r('members/'+seat),null)}catch{}}
- return {uid,key,seat,other,host,now,get room(){return room},listenRound,publish,attack,effect,ready,start,leave};
+ return {uid,key,seat,other,host,now,get room(){return room},get connected(){return connected},listenRound,publish,attack,effect,ready,start,leave};
 }

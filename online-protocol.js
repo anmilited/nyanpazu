@@ -5,6 +5,7 @@ export const O=(function onlineProtocol(){
  const validEvent=e=>e&&Number.isInteger(e.n)&&e.n>=1&&e.n<=8;
  const result=(me,other)=>{
   if(!me?.done||!other?.done)return null;
+  if(me.reason==='disconnect'||other.reason==='disconnect')return 'unconfirmed';
   if(me.reason==='stuck'&&other.reason==='stuck')return me.at<other.at?'lose':me.at>other.at?'win':'draw';
   if(me.reason==='stuck'||me.reason==='quit')return 'lose';
   if(other.reason==='stuck'||other.reason==='quit')return 'win';

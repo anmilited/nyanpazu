@@ -3,11 +3,11 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const sharedTests=function sharedTests(app,html,css,battle){
  let n=0;const check=(b,m)=>{if(!b)throw Error(m);n++};
  const fn=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b,app.indexOf(a)));
- const start=fn("function start(m)","function home()");
+ const start=fn("function start(m,match=null)","function home()");
  const flight=fn("function flight(","function sendAttack(");
  const receive=fn("function receivePlayer(){","const cpuMs=");
  const send=fn("function sendAttack(","function receivePlayer(");
- const tick=fn("function battleTick()","function start(m)");
+ const tick=fn("function battleTick()","function start(m,match=null)");
  for(const difficulty of ["easy","normal","hard"]){
    const flags={};const $=id=>({set hidden(v){flags[id]=v},get hidden(){return flags[id]}});
    const source=start.slice(start.indexOf("$('rival').hidden"),start.indexOf("if(battle()){cpu=E.create()"));

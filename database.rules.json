@@ -1,0 +1,95 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".write": "auth != null && !data.exists() && newData.child('meta/host').val() === auth.uid && newData.child('members').child(auth.uid).exists()",
+        "meta": {
+          ".read": "auth != null"
+        },
+        "members": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('meta').exists() && (!data.exists() || !newData.exists()) && (!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('spectator').isBoolean()))"
+          }
+        },
+        "public": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('rooms').child($room).child('meta/host').val() === auth.uid"
+        },
+        "secret": {
+          ".read": "auth != null && root.child('rooms').child($room).child('meta/host').val() === auth.uid",
+          ".write": "auth != null && root.child('rooms').child($room).child('meta/host').val() === auth.uid"
+        },
+        "private": {
+          "$uid": {
+            ".read": "auth != null && (auth.uid === $uid || root.child('rooms').child($room).child('meta/host').val() === auth.uid)",
+            ".write": "auth != null && root.child('rooms').child($room).child('meta/host').val() === auth.uid"
+          }
+        },
+        "commands": {
+          ".read": "auth != null && root.child('rooms').child($room).child('meta/host').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('members').child(auth.uid).exists()",
+            ".validate": "newData.hasChildren(['type','seq','index']) && newData.child('seq').isNumber() && newData.child('index').isNumber() && newData.child('type').isString()"
+          }
+        }
+      }
+    },
+    "games": {
+      "nyanpazu": {
+        "rooms": {
+          "$room": {
+            ".read": "auth != null",
+            ".write": "auth != null && !data.exists() && newData.child('meta/host').val() === auth.uid && newData.child('meta/round').val() === 0 && newData.child('members/host/uid').val() === auth.uid && !newData.child('members/guest').exists() && !newData.child('rounds').exists()",
+            "meta": {
+              ".write": "auth != null && root.child('games/nyanpazu/rooms').child($room).child('meta/host').val() === auth.uid && newData.child('host').val() === data.child('host').val() && newData.child('round').val() === data.child('round').val() + 1 && root.child('games/nyanpazu/rooms').child($room).child('members/host/ready').val() === true && root.child('games/nyanpazu/rooms').child($room).child('members/guest/ready').val() === true && root.child('games/nyanpazu/rooms').child($room).child('presence/host/online').val() === true && root.child('games/nyanpazu/rooms').child($room).child('presence/guest/online').val() === true",
+              ".validate": "newData.hasChildren(['host','created','round']) && newData.child('host').isString() && newData.child('created').isNumber() && newData.child('round').isNumber() && (newData.child('round').val() === 0 || (newData.child('startAt').isNumber() && newData.child('startAt').val() >= now && newData.child('startAt').val() <= now + 15000 && newData.child('board/0').exists() && newData.child('board/62').exists()))",
+              "board": {
+                "$i": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 8"
+                }
+              }
+            },
+            "members": {
+              "$seat": {
+                ".write": "auth != null && root.child('games/nyanpazu/rooms').child($room).child('meta').exists() && (($seat === 'guest' && !data.exists() && root.child('games/nyanpazu/rooms').child($room).child('meta/round').val() === 0 && root.child('games/nyanpazu/rooms').child($room).child('meta/host').val() !== auth.uid && newData.child('uid').val() === auth.uid) || ((auth != null && ($seat === 'host' || $seat === 'guest') && root.child('games/nyanpazu/rooms').child($room).child('members').child($seat).child('uid').val() === auth.uid) && (!newData.exists() && root.child('games/nyanpazu/rooms').child($room).child('meta/round').val() === 0 || newData.child('uid').val() === data.child('uid').val())))",
+                ".validate": "($seat === 'host' || $seat === 'guest') && newData.hasChildren(['uid','name','ready']) && newData.child('uid').isString() && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('ready').isBoolean()"
+              }
+            },
+            "presence": {
+              "$seat": {
+                ".write": "auth != null && ($seat === 'host' || $seat === 'guest') && root.child('games/nyanpazu/rooms').child($room).child('members').child($seat).child('uid').val() === auth.uid",
+                ".validate": "newData.hasChildren(['online','at']) && newData.child('online').isBoolean() && newData.child('at').isNumber()"
+              }
+            },
+            "rounds": {
+              "$round": {
+                "states": {
+                  "$seat": {
+                    ".write": "auth != null && ($seat === 'host' || $seat === 'guest') && root.child('games/nyanpazu/rooms').child($room).child('members').child($seat).child('uid').val() === auth.uid && root.child('games/nyanpazu/rooms').child($room).child('meta/round').val() === ($round * 1) && (!data.exists() || data.child('done').val() !== true) && newData.exists() && (!data.exists() || newData.child('seq').val() > data.child('seq').val())",
+                    ".validate": "newData.hasChildren(['board','score','turn','shakes','pending','done','seq','at','fx']) && newData.child('board/0').exists() && newData.child('board/62').exists() && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('turn').isNumber() && newData.child('turn').val() >= 0 && newData.child('shakes').isNumber() && newData.child('shakes').val() >= 0 && newData.child('shakes').val() <= 3 && newData.child('pending').isNumber() && newData.child('pending').val() >= 0 && newData.child('done').isBoolean() && newData.child('seq').isNumber() && newData.child('at').isNumber() && (newData.child('done').val() !== true || newData.child('reason').val() === 'time' || newData.child('reason').val() === 'stuck' || newData.child('reason').val() === 'peer-stuck' || newData.child('reason').val() === 'quit' || newData.child('reason').val() === 'disconnect')",
+                    "board": {
+                      "$i": {
+                        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 8"
+                      }
+                    }
+                  }
+                },
+                "attacks": {
+                  "$seat": {
+                    "$event": {
+                      ".write": "auth != null && ($seat === 'host' || $seat === 'guest') && root.child('games/nyanpazu/rooms').child($room).child('members').child($seat).child('uid').val() === auth.uid && root.child('games/nyanpazu/rooms').child($room).child('meta/round').val() === ($round * 1) && !data.exists() && newData.exists() && root.child('games/nyanpazu/rooms').child($room).child('rounds').child($round).child('states').child($seat).child('done').val() !== true",
+                      ".validate": "newData.hasChildren(['n','at']) && newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 8 && newData.child('at').isNumber()"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
