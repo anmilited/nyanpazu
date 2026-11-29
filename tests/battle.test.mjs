@@ -11,4 +11,8 @@ check(R.difficulty.easy.label==='びぎにゃー'&&R.difficulty.hard.label==='�
 check(R.difficulty.hard.delay<R.difficulty.normal.delay&&R.difficulty.normal.delay<R.difficulty.easy.delay,"delays");
 check(R.difficulty.hard.animation<R.difficulty.normal.animation,"animation");
 for(let i=0;i<40;i++){let s=E.create(rng),before=s.board.join();let c=R.cpu(s,'hard',rng);check(s.board.join()===before,"simulation must not mutate board");check(c&&c.type==='move'&&!!E.move(s.board,c.i,c.j,rng),"maou legal move")}
+check(R.landingGrace===1000,"input grace");
+check(!R.canLand(999,1000,0)&&R.canLand(1000,1000,0),"landing cooldown");
+check(!R.canLand(1100,1000,1200)&&R.canLand(1200,1000,1200),"gesture grace");
+check(R.difficulty.hard.delay===350,"maou pace");
 console.log('PASS: '+assertions+' battle assertions');

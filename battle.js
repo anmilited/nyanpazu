@@ -1,6 +1,6 @@
 export function battleRules(E){
  const {P,B,G,N,W}=E;
- const difficulty={easy:{label:'びぎにゃー',delay:2400,skill:.12,animation:1.2},normal:{label:'ふつう',delay:1050,skill:.65,animation:1},hard:{label:'まおう',delay:80,skill:1,animation:.42}};
+ const difficulty={easy:{label:'びぎにゃー',delay:2400,skill:.12,animation:1.2},normal:{label:'ふつう',delay:1050,skill:.65,animation:1},hard:{label:'まおう',delay:350,skill:1,animation:.65}};
  const score=(a,ids,m=1)=>[...ids].reduce((n,i)=>n+(a[i]===B?0:a[i]===G?100:10),0)*m;
  function attack(a,ids,combo=1,power=0){
   const cats=[...ids].filter(i=>a[i]>=0&&a[i]!==B&&a[i]!==P).length;
@@ -8,6 +8,8 @@ export function battleRules(E){
   return Math.min(8,Math.floor(cats/3)+Math.max(0,combo-1)+(power>0?power-1:0));
  }
  function cancel(queue,n){while(n>0&&queue.length){const k=Math.min(n,queue[0].n);queue[0].n-=k;n-=k;if(!queue[0].n)queue.shift()}return n}
+ const landingGrace=1000;
+ const canLand=(now,next,grace)=>now>=next&&now>=grace;
  const pending=q=>q.reduce((n,x)=>n+x.n,0);
  function due(q,now){return q.reduce((n,x)=>n+(x.at<=now?x.n:0),0)}
  function consume(q,n,now){for(let i=0;i<q.length&&n>0;){if(q[i].at>now){i++;continue}let k=Math.min(n,q[i].n);q[i].n-=k;n-=k;if(!q[i].n)q.splice(i,1);else i++}}
@@ -58,5 +60,5 @@ export function battleRules(E){
   return best||choices[0];
  }
  function winner(a,b,reason){return reason==='player-stuck'?'lose':reason==='cpu-stuck'?'win':a>b?'win':a<b?'lose':'draw'}
- return {difficulty,score,attack,cancel,pending,due,consume,land,advance,cpu,winner}
+ return {difficulty,score,attack,cancel,pending,due,consume,land,advance,cpu,winner,landingGrace,canLand}
 }

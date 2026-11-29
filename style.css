@@ -8,3 +8,6 @@ main.battle-mode{max-width:690px}.battle-mode .battle-area{display:grid;grid-tem
 @media (orientation:landscape) and (max-height:650px){main.battle-mode{max-width:1000px}.battle-mode #game{grid-template-columns:minmax(85px,.6fr) minmax(0,calc((100dvh - 70px)*1.12)) minmax(90px,.6fr);gap:6px}.battle-mode .controls{max-width:none}.battle-mode .info{flex-wrap:wrap;gap:3px}.battle-mode .result{gap:2px}.battle-mode #resultface{width:35px}.battle-mode .result button{padding:4px}.battle-mode .side-label,.battle-mode .rival-stats{padding:3px;font-size:10px}}
 
 .difficulty-hint{font-size:12px;color:#8568aa;margin:6px 8px 0;min-height:1.5em}.difficulty-hint.danger{color:#a73d76;font-weight:900}.maou .rival-stats{background:#49324d;color:#fff0f9}.maou .rival-stage{box-shadow:0 0 0 2px #ad568b}.maou .rival-pending{background:#e8d4e8;color:#6f3d73}.maou .rival-board .pop{animation-duration:60ms}.maou .rival-board .drop{animation-duration:65ms}.maou .rival-board .blast{animation-duration:80ms}
+
+/* Keep the attack overlay and opponent rendering isolated from player input. */
+#flightFx,.throw-hand,.throw-box{pointer-events:none}.rival-stage{contain:layout paint}.maou .rival-board .pop{animation-duration:95ms}.maou .rival-board .drop{animation-duration:100ms}.maou .rival-board .blast{animation-duration:125ms}
