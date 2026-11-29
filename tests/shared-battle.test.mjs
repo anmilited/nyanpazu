@@ -11,9 +11,9 @@ const sharedTests=function sharedTests(app,html,css,battle){
  for(const difficulty of ["easy","normal","hard"]){
    const flags={};const $=id=>({set hidden(v){flags[id]=v},get hidden(){return flags[id]}});
    const source=start.slice(start.indexOf("$('rival').hidden"),start.indexOf("if(battle()){cpu=E.create()"));
-   Function("$","battle","difficulty",source)($,()=>true,difficulty);
+   Function("$","battle","difficulty","online",source)($,()=>true,difficulty,()=>false);
    check(flags.rival===false&&flags.attackLane===false&&flags.ownLabel===false,"shared visible "+difficulty);
-   Function("$","battle","difficulty",source)($,()=>false,difficulty);
+   Function("$","battle","difficulty","online",source)($,()=>false,difficulty,()=>false);
    check(flags.rival===true&&flags.attackLane===true,"solo hidden "+difficulty);
  }
  check(!flight.includes("difficulty")&&flight.includes("fx.clientWidth")&&!flight.includes("getBoundingClientRect"),"lane geometry shared");
