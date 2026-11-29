@@ -68,7 +68,7 @@
               "$round": {
                 "states": {
                   "$seat": {
-                    ".write": "auth != null && ($seat === 'host' || $seat === 'guest') && root.child('games/nyanpazu/rooms').child($room).child('members').child($seat).child('uid').val() === auth.uid && root.child('games/nyanpazu/rooms').child($room).child('meta/round').val() === ($round * 1) && (!data.exists() || data.child('done').val() !== true) && newData.exists() && (!data.exists() || newData.child('seq').val() > data.child('seq').val())",
+                    ".write": "auth != null && ($seat === 'host' || $seat === 'guest') && root.child('games/nyanpazu/rooms').child($room).child('members').child($seat).child('uid').val() === auth.uid && (root.child('games/nyanpazu/rooms').child($room).child('meta/round').val() + '') === $round && (!data.exists() || data.child('done').val() !== true) && newData.exists() && (!data.exists() || newData.child('seq').val() > data.child('seq').val())",
                     ".validate": "newData.hasChildren(['board','score','turn','shakes','pending','done','seq','at','fx']) && newData.child('board/0').exists() && newData.child('board/62').exists() && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('turn').isNumber() && newData.child('turn').val() >= 0 && newData.child('shakes').isNumber() && newData.child('shakes').val() >= 0 && newData.child('shakes').val() <= 3 && newData.child('pending').isNumber() && newData.child('pending').val() >= 0 && newData.child('done').isBoolean() && newData.child('seq').isNumber() && newData.child('at').isNumber() && (newData.child('done').val() !== true || newData.child('reason').val() === 'time' || newData.child('reason').val() === 'stuck' || newData.child('reason').val() === 'peer-stuck' || newData.child('reason').val() === 'quit' || newData.child('reason').val() === 'disconnect')",
                     "board": {
                       "$i": {
@@ -80,7 +80,7 @@
                 "attacks": {
                   "$seat": {
                     "$event": {
-                      ".write": "auth != null && ($seat === 'host' || $seat === 'guest') && root.child('games/nyanpazu/rooms').child($room).child('members').child($seat).child('uid').val() === auth.uid && root.child('games/nyanpazu/rooms').child($room).child('meta/round').val() === ($round * 1) && !data.exists() && newData.exists() && root.child('games/nyanpazu/rooms').child($room).child('rounds').child($round).child('states').child($seat).child('done').val() !== true",
+                      ".write": "auth != null && ($seat === 'host' || $seat === 'guest') && root.child('games/nyanpazu/rooms').child($room).child('members').child($seat).child('uid').val() === auth.uid && (root.child('games/nyanpazu/rooms').child($room).child('meta/round').val() + '') === $round && !data.exists() && newData.exists() && root.child('games/nyanpazu/rooms').child($room).child('rounds').child($round).child('states').child($seat).child('done').val() !== true",
                       ".validate": "newData.hasChildren(['n','at']) && newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 8 && newData.child('at').isNumber()"
                     }
                   }
