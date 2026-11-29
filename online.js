@@ -1,8 +1,8 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {initializeAuth,signInAnonymously,browserSessionPersistence,inMemoryPersistence} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {getDatabase,ref,set,get,update,onValue,onChildAdded,runTransaction,serverTimestamp,onDisconnect} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-import {O} from './online-protocol.js?v=2.0.1';
-const app=initializeApp({apiKey:"AIzaSyA-oO5UpeSZ42XEBNId-aBWpWr53anAoXI",authDomain:"ann-donjara.firebaseapp.com",databaseURL:"https://ann-donjara-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"ann-donjara",appId:"1:520246004216:web:c4f50425f8588d8a612e0d"},"nyanpazu");
+import {O} from './online-protocol.js?v=2.0.2';
+const app=initializeApp({apiKey:"AIzaSyA-oO5UPEsZ42XEBNId-aBWpWr53anAoXI",authDomain:"ann-donjara.firebaseapp.com",databaseURL:"https://ann-donjara-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"ann-donjara",appId:"1:520246004216:web:c4f50425f8588d8a612e0d"},"nyanpazu");
 const auth=initializeAuth(app,{persistence:[browserSessionPersistence,inMemoryPersistence]}),db=getDatabase(app),base='games/nyanpazu/rooms/';
 let offset=0,connected=false,authPromise;
 onValue(ref(db,'.info/serverTimeOffset'),s=>{offset=Number(s.val())||0});
