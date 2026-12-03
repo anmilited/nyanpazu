@@ -28,8 +28,15 @@ export function createProfileSlot({game,slot,storage,load,normalize,defaults,leg
     if(!valid())return;
     let s=await client.hydrate(slot);if(!current())return;
     if(['offline','unavailable','changed_retry'].includes(s.status)){notify(s.status);return}
-    if(s.status==='conflict'&&!acceptRemote){notify('conflict');return}
     let local=read(u);
+    if(s.status==='conflict'&&!acceptRemote){
+     if(!merge||!local?.dirty){notify('conflict');return}
+     // Monotonic records only: archive stale journal, then merge maxima against fresh cloud.
+     const before=local.stamp;const saved=local;
+     s=await client.acceptRemote(slot,s.token);if(!current())return;
+     if(s.status!=='synced'||!s.record||read(u)?.stamp!==before){notify('conflict');return}
+     local={...saved,value:normalize(merge(saved.value,normalize(JSON.parse(s.record.payload)))),token:s.token,stamp:uuid()};write(u,local);
+    }
     if(acceptRemote){
      if(local)write(u+':archive:'+uuid(),local);
      s=await client.acceptRemote(slot,s.token);if(!current())return;
@@ -45,6 +52,7 @@ export function createProfileSlot({game,slot,storage,load,normalize,defaults,leg
     }
     if(local.dirty){
      if(local.token!==s.token){
+      if(s.record&&!s.pending&&JSON.stringify(local.value)===JSON.stringify(normalize(JSON.parse(s.record.payload)))){write(u,{...local,token:s.token,dirty:false});notify('synced');return}
       if(!s.record&&!s.revision){/* first offline edit against empty cloud */}
       else if(merge&&!s.pending){local={...local,value:normalize(merge(local.value,normalize(JSON.parse(s.record.payload)))),token:s.token,stamp:uuid()};write(u,local)}
       else{notify('conflict');return}
