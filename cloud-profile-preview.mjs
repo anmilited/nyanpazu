@@ -73,6 +73,18 @@ export function createProfileSlot({game,slot,storage,load,normalize,defaults,leg
  return {bind,get,set,sync,isDirty:owner=>{try{return !!read(owner)?.dirty}catch{return false}},get uid(){return uid}};
 }
 
+// Local export only. Never upload backup contents or scan unrelated browser storage.
+export function buildMigrationBackup({game,uid,storage,legacyKeys,scopedKeys,now=()=>new Date().toISOString()}){
+ if(!uid||!['jara','pazu','cross','hunt','cube','dungeon'].includes(game))throw Error('BACKUP_OWNER_REQUIRED');
+ const collect=keys=>Object.fromEntries([...new Set(keys)].map(k=>{if(typeof k!=='string'||!k)throw Error('INVALID_BACKUP_KEY');return [k,storage.getItem(k)]}).filter(([,v])=>v!==null));
+ return {format:'nyan-cloud-migration-backup',version:1,game,uid,createdAt:now(),legacy:collect(legacyKeys),scoped:collect(scopedKeys)};
+}
+export function downloadMigrationBackup(input){
+ const backup=buildMigrationBackup(input),blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=input.game+'-migration-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function backupLegacyKeys(uid){return ['nyanpazu-muted','nyanpazu-v1-best-endless','nyanpazu-v1-best-timed']}
 export function createGameProfiles({game,anchor,apply=()=>{},storage=localStorage,load=()=>import('https://anmilited.github.io/nyan-portal/cloud-save-sdk.js')}){
  const enabled=new URLSearchParams(location.search).get('cloud-sync-preview')==='1';
  if(!enabled)return null;
@@ -82,10 +94,10 @@ export function createGameProfiles({game,anchor,apply=()=>{},storage=localStorag
  const syncButton=button('同期',()=>sync(true));
  const migrate=button('旧端末データを引き継ぐ',()=>{if(confirm('この端末の旧データが現在のプレイヤー本人のもので、クラウド保存が空の場合のみ引き継ぎます。よろしいですか？'))for(const p of Object.values(profiles))void p.sync({force:true,importLegacy:true})});
  const remote=button('クラウドを優先',()=>{if(confirm('競合した端末データをローカルに退避し、クラウド側を読み込みますか？'))for(const [slot,p] of Object.entries(profiles))if(states[slot]==='conflict')void p.sync({force:true,acceptRemote:true})});
- root.append(status,syncButton,migrate,remote);anchor.after(root);
+ const backup=button('移行前バックアップ',()=>{if(owner)downloadMigrationBackup({game,uid:owner,storage,legacyKeys:backupLegacyKeys(owner),scopedKeys:Object.keys(profiles).map(slot=>'nyan-cloud-profile-v1:'+game+':'+slot+':'+owner)})});root.append(status,syncButton,migrate,remote,backup);anchor.after(root);
  const states={},profiles={};
  let owner=null;
- const refreshLabel=()=>{const vals=Object.values(states);status.textContent=!owner?'クラウド同期：ゲスト':vals.includes('conflict')?'クラウド同期：競合あり（データ保持中）':vals.some(s=>['local_error','unavailable','auth_changed','offline'].includes(s))?'クラウド同期：未接続・端末保存':vals.some(s=>['pending','deferred','changed_retry','local'].includes(s))?'クラウド同期：確認・送信待ち':'クラウド同期：確認済み';syncButton.hidden=migrate.hidden=!owner;remote.hidden=!owner||!vals.includes('conflict')};
+ const refreshLabel=()=>{const vals=Object.values(states);status.textContent=!owner?'クラウド同期：ゲスト':vals.includes('conflict')?'クラウド同期：競合あり（データ保持中）':vals.some(s=>['local_error','unavailable','auth_changed','offline'].includes(s))?'クラウド同期：未接続・端末保存':vals.some(s=>['pending','deferred','changed_retry','local'].includes(s))?'クラウド同期：確認・送信待ち':'クラウド同期：確認済み';syncButton.hidden=migrate.hidden=backup.hidden=!owner;remote.hidden=!owner||!vals.includes('conflict')};
  const getLegacy=k=>{try{return storage.getItem(k)}catch{return null}};
  const safeScore=n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000000?n:0;
  const make=(slot,opt)=>createProfileSlot({game,slot,storage,load,...opt,onState:({uid,status,value})=>{if(uid!==owner)return;states[slot]=status;refreshLabel();apply(slot,value,uid,status)}});
