@@ -1,6 +1,6 @@
 import {normalizeSoloSave} from './solo-save.mjs';
 // Small profile-slot adapter for Phase 3a. No background polling, no raw storage scan.
-export function createProfileSlot({game,slot,storage,load,normalize,defaults,legacy,merge=null,onState=()=>{},clock=Date.now,uuid=()=>crypto.randomUUID()}){
+export function createProfileSlot({game,slot,storage,load,normalize,defaults,legacy,merge=null,beforeStage=null,onState=()=>{},clock=Date.now,uuid=()=>crypto.randomUUID()}){
  const prefix=`nyan-cloud-profile-v1:${game}:${slot}:`;
  let uid=null,client=null,busy=null,timer=null,epoch=0,lastCheck=-Infinity;
  const key=u=>prefix+u;
@@ -59,6 +59,7 @@ export function createProfileSlot({game,slot,storage,load,normalize,defaults,leg
       else{notify('conflict');return}
      }
      const barrier=local.barriers?.[0],before=barrier?.stamp??local.stamp,value=barrier?null:local.value;
+     if(beforeStage&&!await beforeStage({value,owner:u})){if(current())notify('pending');return}if(!current())return;
      try{s=await client.stage(slot,{expectedToken:s.token,payload:JSON.stringify(value),status:value===null?'tombstone':'active'})}catch(e){if(e.message!=='TERMINAL_PENDING')throw e;s=await client.flush(slot,{critical:true});if(!current())return;const latest=read(u);if(latest)write(u,{...latest,token:s.token});notify(s.status);if(['synced','unchanged'].includes(s.status))schedule();return}if(!current())return;
      let latest=read(u);if(latest?.stamp===before)write(u,{...latest,token:s.token});
      s=await client.flush(slot,{critical:critical||!!barrier});if(!current())return;
