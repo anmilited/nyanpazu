@@ -25,7 +25,7 @@ export function createProfileSlot({game,slot,storage,load,normalize,defaults,leg
   clear();const u=uid,e=epoch;lastCheck=clock();const current=()=>uid===u&&epoch===e;
   const job=(async()=>{
    try{
-    if(!client){const m=await load();const c=await m.openCloudSave({game});if(!current()||!c||c.uid!==u){c?.close();return}client=c}
+    if(!client){const m=await load();const c=await m.openCloudSave({game});if(!current()||!c||c.uid!==u){c?.close();if(current())notify('unavailable');return}client=c}
     if(!valid())return;
     let s=await client.hydrate(slot);if(!current())return;
     if(['offline','unavailable','changed_retry'].includes(s.status)){notify(s.status);return}
@@ -66,7 +66,7 @@ export function createProfileSlot({game,slot,storage,load,normalize,defaults,leg
      const confirmed=['synced','unchanged'].includes(s.status);if(latest){const remaining=confirmed&&barrier?(latest.barriers??[]).filter(x=>x.stamp!==barrier.stamp):latest.barriers??[];const dirty=!confirmed||latest.stamp!==before||remaining.length>0;write(u,{...latest,token:s.token,dirty,barriers:remaining});if(confirmed&&dirty||s.status==='deferred')schedule();if(confirmed&&dirty){notify('pending');return}}
     }
     notify(s.status);
-   }catch(e){if(current())notify(e.message==='AUTH_CHANGED'?'auth_changed':'local_error')}
+   }catch(e){if(current())notify(e.message==='AUTH_CHANGED'?'auth_changed':['LEGACY_BASE_CONFLICT','RESULT_CONFLICT','LOCAL_STALE'].includes(e.message)?'conflict':'local_error')}
   })();
   busy=job;try{await job}finally{if(busy===job)busy=null}
  }
