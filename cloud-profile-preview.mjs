@@ -4,13 +4,13 @@ export function createProfileSlot({game,slot,storage,load,normalize,defaults,leg
  const prefix=`nyan-cloud-profile-v1:${game}:${slot}:`;
  let uid=null,client=null,busy=null,timer=null,epoch=0,lastCheck=-Infinity;
  const key=u=>prefix+u;
- const read=u=>{if(!u)return null;try{const x=JSON.parse(storage.getItem(key(u)));return x&&x.value!==undefined&&typeof x.dirty==='boolean'?{...x,value:normalize(x.value)}:null}catch{return null}};
+ const read=u=>{if(!u)return null;const raw=storage.getItem(key(u));if(raw===null)return null;const x=JSON.parse(raw);if(!x||x.value===undefined||typeof x.dirty!=='boolean')throw Error('LOCAL_SAVE_CORRUPT');return {...x,value:normalize(x.value)}};
  const write=(u,x)=>storage.setItem(key(u),JSON.stringify(x));
- const notify=(status)=>onState({uid,status,value:read(uid)?.value??defaults()});
+ const notify=(status)=>{let value;try{value=read(uid)?.value??defaults()}catch{status='local_error';value=defaults()}onState({uid,status,value})};
  const valid=()=>uid&&client?.uid===uid;
  const clear=()=>{if(timer!==null)clearTimeout(timer);timer=null};
  function bind(next){if(next===uid)return;epoch++;clear();client?.close();client=null;busy=null;uid=next||null;lastCheck=-Infinity;notify(uid?'local':'guest')}
- function get(owner=uid){return read(owner)?.value??defaults()}
+ function get(owner=uid){try{return read(owner)?.value??defaults()}catch{return defaults()}}
  function set(owner,value){
   if(!owner)return false;
   const old=read(owner),v=normalize(value);
@@ -53,7 +53,7 @@ export function createProfileSlot({game,slot,storage,load,normalize,defaults,leg
     }
     if(local.dirty){
      if(local.token!==s.token){
-      if(s.record&&!s.pending&&JSON.stringify(local.value)===JSON.stringify(normalize(JSON.parse(s.record.payload)))){write(u,{...local,token:s.token,dirty:false});notify('synced');return}
+      if(!local.barriers?.length&&s.record&&!s.pending&&JSON.stringify(local.value)===JSON.stringify(normalize(JSON.parse(s.record.payload)))){write(u,{...local,token:s.token,dirty:false});notify('synced');return}
       if(!s.record&&!s.revision){/* first offline edit against empty cloud */}
       else if(merge&&!s.pending){local={...local,value:normalize(merge(local.value,normalize(JSON.parse(s.record.payload)))),token:s.token,stamp:uuid()};write(u,local)}
       else{notify('conflict');return}
@@ -70,7 +70,7 @@ export function createProfileSlot({game,slot,storage,load,normalize,defaults,leg
   })();
   busy=job;try{await job}finally{if(busy===job)busy=null}
  }
- return {bind,get,set,sync,isDirty:owner=>!!read(owner)?.dirty,get uid(){return uid}};
+ return {bind,get,set,sync,isDirty:owner=>{try{return !!read(owner)?.dirty}catch{return false}},get uid(){return uid}};
 }
 
 export function createGameProfiles({game,anchor,apply=()=>{},storage=localStorage,load=()=>import('https://anmilited.github.io/nyan-portal/cloud-save-sdk.js')}){
