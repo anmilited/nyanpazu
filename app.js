@@ -42,8 +42,8 @@ function clearSolo(){const u=rankingRun?.uid;if(cloud&&u&&!rankingRun.invalid&&u
 async function resumeSavedSolo(){
  if(!cloud?.owner||!ended||rankingStartPending)return;
  rankingStartPending=true;const epoch=++rankingStartEpoch;
- try{await Promise.race([refreshPortal(),wait(1500)]);if(epoch!==rankingStartEpoch||!cloud.owner)return;await cloud.syncRun();if(epoch!==rankingStartEpoch||!cloud.runReady())return;
- const v=cloud.get('run',cloud.owner);if(v)start(v.mode,null,v);
+ try{await Promise.race([refreshPortal(),wait(1500)]);if(epoch!==rankingStartEpoch||!cloud.owner)return;const owner=cloud.owner;await cloud.syncRun();if(epoch!==rankingStartEpoch||cloud.owner!==owner||portal.profile?.uid!==owner||!cloud.runReady())return;
+ const v=cloud.get('run',owner);if(v){if(E.matches(v.state.board).size){$('portalPlayer').textContent='保存盤面の整合性を確認できません。';return}start(v.mode,null,v)}
  }finally{if(epoch===rankingStartEpoch)rankingStartPending=false;refreshSoloButton()}
 }
 function spectateTargetRound(){return conn?(online()&&!ended&&!$('game').hidden?onlineRound:(roomState?.meta?.round||0)+1):0}
@@ -105,10 +105,10 @@ function showPortalProfile({profile,phase}){
 function refreshPortal(){return portal.refresh()}
 function invalidateRankingStart(){rankingStartEpoch++;rankingStartPending=false}
 async function startRanked(m){
- if(rankingStartPending)return;if(!ended){if(cloud&&['endless','timed'].includes(mode)){if(!confirm('現在の途中保存を終了して新しく始めますか？'))return;clearSolo()}start(m);return}rankingStartPending=true;const epoch=++rankingStartEpoch;
+ if(rankingStartPending)return;if(!ended){if(cloud&&['endless','timed'].includes(mode)&&rankingRun?.uid){if(!confirm('現在の途中保存を終了して新しく始めますか？'))return;clearSolo()}start(m);return}rankingStartPending=true;const epoch=++rankingStartEpoch;
  // Allow a brief fresh identity check before play, without making portal availability mandatory.
  await Promise.race([refreshPortal(),wait(1500)]);
- if(epoch!==rankingStartEpoch)return;try{if(cloud?.owner&&['endless','timed'].includes(m)){await cloud.syncRun();if(epoch!==rankingStartEpoch||!cloud.runReady()){ $('portalPlayer').textContent='途中保存を確認できません。同期後に再試行してください。';return}if(cloud.get('run',cloud.owner)&&!confirm('保存中のソロプレイを終了して新しく始めますか？'))return;}start(m)}finally{if(epoch===rankingStartEpoch)rankingStartPending=false;}
+ if(epoch!==rankingStartEpoch)return;try{if(cloud?.owner&&['endless','timed'].includes(m)){const owner=cloud.owner;await cloud.syncRun();if(epoch!==rankingStartEpoch||cloud.owner!==owner||portal.profile?.uid!==owner||!cloud.runReady()){ $('portalPlayer').textContent='途中保存を確認できません。同期後に再試行してください。';return}if(cloud.get('run',owner)){if(!confirm('保存中のソロプレイを終了して新しく始めますか？'))return;if(!cloud.set('run',owner,null))return;}}start(m)}finally{if(epoch===rankingStartEpoch)rankingStartPending=false;}
 }
 function rankingStatus(run,status){
  if(rankingRun!==run)return;
